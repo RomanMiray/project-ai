@@ -1,0 +1,23 @@
+/* Canvas is created and animated in js/background/starfield.js */
+#stars-canvas{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  display:block;
+  background:var(--bg);
+}
+
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,.08) 100%);
+  z-index:0;
+  pointer-events:none;
+}
+:root[data-theme="light"] body::after{opacity:.4;}
+
+@media (max-width: 720px) {
+  .glow { display: none; }
+}

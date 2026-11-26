@@ -1,0 +1,91 @@
+/* Single horizontally scrolling row of cards */
+.grid{
+  display:flex;
+  gap:14px;
+  overflow-x:auto;
+  overflow-y:visible;
+  scroll-snap-type:x proximity;
+  padding:4px 2px 10px;
+  margin:-4px -2px 0;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.grid::-webkit-scrollbar{display:none;}
+
+.card{
+  position:relative;
+  min-width:0;
+  flex:0 0 clamp(120px, 20vw, 160px);
+  scroll-snap-align:start;
+  cursor:pointer;
+}
+.card--compact{flex:0 0 clamp(96px, 16vw, 128px);}
+.card--compact .card-title{font-size:11px;}
+
+.thumb{
+  position:relative;
+  aspect-ratio:3 / 4.5;
+  border-radius:var(--radius);
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr;
+  background:var(--card);
+  backdrop-filter:blur(var(--blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(160%);
+  border:1px solid var(--border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .15s ease, border-color .15s ease;
+}
+.card:hover .thumb{
+  transform:translateY(-2px);
+  border-color:rgba(255,95,162,.5);
+}
+
+.photo{
+  background-size:cover;
+  background-position:center;
+}
+
+.card-title{
+  margin-top:8px;
+  padding:0 2px;
+  font-size:12px;
+  line-height:1.35;
+  font-weight:500;
+  color:var(--text-dim);
+}
+
+.fav-btn{
+  position:absolute;
+  top:8px;
+  right:8px;
+  z-index:3;
+  width:28px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:50%;
+  background:rgba(255,255,255,.14);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:#fff;
+  cursor:pointer;
+  transition:background .15s ease, transform .1s ease;
+}
+.fav-btn:hover{background:rgba(255,255,255,.22);}
+.fav-btn:active{transform:scale(.9);}
+.fav-btn svg{
+  width:15px;
+  height:15px;
+  stroke:#fff;
+  fill:none;
+  stroke-width:2;
+  transition:fill .15s ease, stroke .15s ease;
+}
+.fav-btn.is-fav svg{
+  fill:var(--accent-a);
+  stroke:var(--accent-a);
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumina</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/background.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/wardrobe.css">
+<link rel="stylesheet" href="css/profile.css">
+<link rel="stylesheet" href="css/modal.css">
+<link rel="stylesheet" href="css/tabbar.css">
+</head>
+<body>
+
+<div class="glass-root">
+  <div class="glass-bg"></div>
+  <div class="glow" id="glow"></div>
+</div>
+
+<div class="app">
+  <main class="content" id="content"></main>
+</div>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+<!-- Channel filters for the lens colour fringes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ch-r" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+  </filter>
+  <filter id="ch-b" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 1  0 0 0 1 0"/>
+  </filter>
+</svg>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
