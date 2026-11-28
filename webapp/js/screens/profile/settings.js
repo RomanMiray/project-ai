@@ -28,12 +28,12 @@ export function createSettingsSection(rerender) {
   section.className = "section";
 
   const title = document.createElement("h2");
-  title.className = "section-title section-title--label";
+  title.className = "section-title section-title--label profile-section-title";
   title.textContent = "Настройки";
   section.appendChild(title);
 
   const list = document.createElement("div");
-  list.className = "profile-list";
+  list.className = "profile-group"; 
 
   const currentTheme = THEME_OPTIONS.find(o => o.id === profileState.theme).title;
   const themeRow = profileRow({

@@ -5,12 +5,12 @@ export function createHelpSection() {
   section.className = "section";
 
   const title = document.createElement("h2");
-  title.className = "section-title section-title--label";
+  title.className = "section-title section-title--label profile-section-title";
   title.textContent = "Помощь";
   section.appendChild(title);
 
   const list = document.createElement("div");
-  list.className = "profile-list";
+  list.className = "profile-group";
   list.appendChild(profileRow({
     icon: "help",
     title: "Помощь и часто задаваемые вопросы",

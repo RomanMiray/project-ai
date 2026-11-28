@@ -23,34 +23,48 @@ function createBalanceCard() {
   return card;
 }
 
-// Balance card plus account rows (generations, history, referral, promo)
+// Wraps children into one rounded card with dividers between them
+function createGroup(...children) {
+  const group = document.createElement("div");
+  group.className = "profile-group";
+  children.forEach(child => group.appendChild(child));
+  return group;
+}
+
+// Two grouped cards: balance + generations + spending history, then referral + promo
 export function createAccountSection() {
   const section = document.createElement("section");
-  section.className = "section profile-list";
+  section.className = "section profile-stack";
 
-  section.appendChild(createBalanceCard());
-  section.appendChild(profileRow({
-    icon: "generations",
-    title: "Мои генерации",
-    subtitle: `${profileState.generations} генераций`,
-    onClick: () => console.log("Open my generations"),
-  }));
-  section.appendChild(profileRow({
-    icon: "history",
-    title: "История расходов",
-    onClick: () => console.log("Open spending history"),
-  }));
-  section.appendChild(profileRow({
-    icon: "referral",
-    title: "Реферальная программа",
-    subtitle: "Приглашай друзей и получай бонусы",
-    onClick: () => console.log("Open referral program"),
-  }));
-  section.appendChild(profileRow({
-    icon: "promo",
-    title: "Ввести промокод",
-    subtitle: "и получите скидку!",
-    onClick: () => console.log("Open promo code input"),
-  }));
+  section.appendChild(createGroup(
+    createBalanceCard(),
+    profileRow({
+      icon: "generations",
+      title: "Мои генерации",
+      subtitle: `${profileState.generations} генераций`,
+      onClick: () => console.log("Open my generations"),
+    }),
+    profileRow({
+      icon: "history",
+      title: "История расходов",
+      onClick: () => console.log("Open spending history"),
+    }),
+  ));
+
+  section.appendChild(createGroup(
+    profileRow({
+      icon: "referral",
+      title: "Реферальная программа",
+      subtitle: "Приглашай друзей и получай бонусы",
+      onClick: () => console.log("Open referral program"),
+    }),
+    profileRow({
+      icon: "promo",
+      title: "Ввести промокод",
+      subtitle: "и получите скидку!",
+      onClick: () => console.log("Open promo code input"),
+    }),
+  ));
+
   return section;
 }
