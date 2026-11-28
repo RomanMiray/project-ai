@@ -179,7 +179,7 @@
 
 /* Lens content, visible only while pressed/dragged */
 .tabbar-lens{
-  --zoom:1.3; /* uniform magnification, 1 = none. The curl near the ends of the pill is CURL in lens.js */
+  --zoom:1.3; /* uniform magnification, 1 = none */
   position:absolute;
   inset:0;
   border-radius:inherit;
@@ -221,9 +221,6 @@
   -webkit-mask-repeat:no-repeat;
   mask-repeat:no-repeat;
 }
-
-/* Letters of the labels inside the lens: each one rises / turns a little near the ends of the pill (lens.js) */
-.lens-track .tabbar-label .ch{ display:inline-block; }
 
 /* Clones are static snapshots: no transitions inside the lens (they made the shifted copies slide in and out) */
 .lens-track, .lens-track *{ transition:none !important; }
