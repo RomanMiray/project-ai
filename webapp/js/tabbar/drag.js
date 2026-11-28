@@ -1,48 +1,41 @@
-import { ARM_DELAY } from "./config.js";
+import { FOLLOW_TAU } from "./config.js";
 import { nearestTab, highlightTab } from "./helpers.js";
 
 /* Drag flow:
-   1. pointerdown: pill grows and slides to the pressed tab.
-   2. After ARM_DELAY the pill is "armed"; the first move only sets the anchor.
-   3. Further moves shift the pill by the pointer delta (no snapping).
+   1. pointerdown: pill grows; its target is the pressed tab's centre.
+   2. Every frame the pill eases towards (target + pointer delta), so it glides to the tab
+      and follows the finger at the same time, no hold needed.
       Past the outermost tab the panel stretches and the pill pokes out (see indicator.moveToX).
-      Vertical movement only lifts the pill (indicator.setLift), the panel does not stretch.
-   4. pointerup: stretch is released, pill snaps to the nearest tab and onCommit fires. */
+      Vertical movement only lifts the pill (indicator.setLift).
+   3. pointerup: stretch is released, pill snaps to the nearest tab and onCommit fires. */
 export function initDrag({ tabbar, tabs, indicator, onCommit }) {
   let dragging = false;
-  let armed = false;     // pill reached the tab, waiting for first move
-  let anchored = false;  // pill now follows the pointer
   let hoveredTab = null;
-  let armTimer = null;
-  let baseCenter = 0;    // pill center (client X) when armed
-  let anchorX = 0;       // pointer X at first move
-  let anchorY = 0;       // pointer Y at first move
-  let lastCenter = 0;
+  let downX = 0;
+  let downY = 0;
+  let startCenter = 0;   // centre (client X) of the pressed tab once the panel has finished swelling
+  let targetCenter = 0;  // where the finger wants the pill
+  let shownCenter = 0;   // eased position actually shown
+  let raf = 0;
+  let lastT = 0;
 
-  function arm() {
+  function frame(t) {
+    raf = 0;
     if (!dragging) return;
-    armed = true;
-    const r = indicator.el.getBoundingClientRect();
-    baseCenter = r.left + r.width / 2;
-    lastCenter = baseCenter;
+    const dt = Math.min(48, t - lastT || 16);
+    lastT = t;
+    const k = 1 - Math.exp(-dt / FOLLOW_TAU);
+    shownCenter += (targetCenter - shownCenter) * k;
+    indicator.moveToX(shownCenter);
+    raf = requestAnimationFrame(frame);
   }
 
   function onPointerMove(e) {
-    if (!dragging || !armed) return; // ignore while the pill is still travelling
+    if (!dragging) return;
+    targetCenter = startCenter + (e.clientX - downX);
+    indicator.setLift(e.clientY - downY);
 
-    if (!anchored) {
-      anchored = true;
-      anchorX = e.clientX;
-      anchorY = e.clientY;
-      indicator.setInstant(true);
-      return;
-    }
-
-    lastCenter = baseCenter + (e.clientX - anchorX);
-    indicator.moveToX(lastCenter);
-    indicator.setLift(e.clientY - anchorY);
-
-    const nearest = nearestTab(tabs, lastCenter);
+    const nearest = nearestTab(tabs, targetCenter);
     if (nearest !== hoveredTab) {
       hoveredTab = nearest;
       highlightTab(tabs, nearest);
@@ -52,7 +45,8 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
   function endDrag() {
     if (!dragging) return;
     dragging = false;
-    clearTimeout(armTimer);
+    cancelAnimationFrame(raf);
+    raf = 0;
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", endDrag);
     window.removeEventListener("pointercancel", endDrag);
@@ -61,10 +55,7 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
     indicator.setStretch(0); // glass springs back (transition in CSS)
     indicator.setLift(0);
 
-    // Without movement, keep the tab the pill traveled to
-    const finalTab = anchored ? nearestTab(tabs, lastCenter) : hoveredTab;
-    armed = false;
-    anchored = false;
+    const finalTab = nearestTab(tabs, targetCenter);
     indicator.setInstant(false);
     onCommit(finalTab);
   }
@@ -78,19 +69,36 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
     const target = pressed || nearestTab(tabs, e.clientX);
 
     dragging = true;
-    armed = false;
-    anchored = false;
     hoveredTab = target;
     highlightTab(tabs, target);
     document.body.style.userSelect = "none";
 
+    downX = e.clientX;
+    downY = e.clientY;
+
+    // The panel swells about its centre while pressed, so tabs drift outwards.
+    // Aim at the tab's position AFTER the swell, so the pill ends exactly under it.
+    const pr = tabbar.getBoundingClientRect();
+    const tr = target.getBoundingClientRect();
+    const grow = parseFloat(getComputedStyle(tabbar).getPropertyValue("--tabbar-grow")) || 1;
+    const cur = indicator.scale();
+    const panelC = pr.left + pr.width / 2;
+    startCenter = panelC + ((tr.left + tr.width / 2) - panelC) * grow / cur;
+    targetCenter = startCenter;
+
+    // Start from where the pill is now and glide, instead of jumping
+    const ir = indicator.el.getBoundingClientRect();
+    shownCenter = ir.left + ir.width / 2;
+
     indicator.el.classList.add("is-dragging");
-    indicator.moveToButton(target);
+    indicator.setInstant(true); // JS easing replaces the CSS slide while pressed (scale stays animated)
+    indicator.moveToX(shownCenter);
 
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
 
-    armTimer = setTimeout(arm, ARM_DELAY);
+    lastT = performance.now();
+    raf = requestAnimationFrame(frame);
   });
 }
