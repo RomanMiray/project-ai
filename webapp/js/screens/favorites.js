@@ -1,5 +1,4 @@
 import { PHOTOSETS } from "../data/photosets.js";
-import { WARDROBE_LOOKS } from "../data/wardrobe-looks.js";
 import { favorites } from "../state/favorites.js";
 import { renderCard } from "../components/card.js";
 
@@ -15,7 +14,7 @@ export function renderFavorites() {
   title.textContent = "Любимые";
   section.appendChild(title);
 
-  const items = [...PHOTOSETS, ...WARDROBE_LOOKS].filter(item => favorites.has(item.id));
+  const items = PHOTOSETS.filter(item => favorites.has(item.id));
 
   if (items.length === 0) {
     const empty = document.createElement("p");

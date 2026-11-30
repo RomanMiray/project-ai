@@ -152,7 +152,7 @@
 
 /* Sliding selection pill; --x, width and height are set from JS.
    --gx / --gy (pressed growth factors) are set by indicator.js.
-   The growth curve (.55s, no overshoot) must match SCALE_TRANSITION in config.js and .lens-zoom below. */
+   The growth curve (.36s, soft start, no overshoot) must match SCALE_TRANSITION in config.js and .lens-zoom below. */
 .tabbar-indicator{
   border-radius:999px;
   background:rgb(255 255 255 / .14);
@@ -166,7 +166,7 @@
   scale:1 1;
   transform-origin:50% 50%;
   /* soft start, long smooth deceleration; growth is slow and has no overshoot */
-  transition:translate .42s cubic-bezier(.3,.75,.25,1), scale .55s cubic-bezier(.22,.9,.3,1);
+  transition:translate .42s cubic-bezier(.3,.75,.25,1), scale .36s cubic-bezier(.33,.1,.2,1);
 }
 .tabbar-indicator.is-dragging{
   scale:var(--gx, 1) var(--gy, 1);
@@ -198,7 +198,7 @@
   inset:0;
   scale:1 1;
   transform-origin:50% 50%;
-  transition:scale .55s cubic-bezier(.22,.9,.3,1);
+  transition:scale .36s cubic-bezier(.33,.1,.2,1);
 }
 .tabbar-indicator.is-dragging .lens-zoom{
   scale:calc(var(--zoom) / var(--gx, 1)) calc(var(--zoom) / var(--gy, 1));
@@ -321,4 +321,4 @@
   width:var(--main-icon-size);
   height:var(--main-icon-size);
 }
-.tabbar-main:active .tabbar-icon-main{transform:scale(.92);}
+.tabbar-main:active .tabbar-icon-main{transform:scale(.92);}  

@@ -7,11 +7,10 @@ const TABBAR_ICONS = {
     filled: `<path fill="currentColor" d="M12.71 2.29a.996.996 0 0 0-1.41 0l-8.01 8A1 1 0 0 0 3 11v9c0 1.1.9 2 2 2h3c.55 0 1-.45 1-1v-7h6v7c0 .55.45 1 1 1h3c1.1 0 2-.9 2-2v-9c0-.27-.11-.52-.29-.71z"/>`,
   },
 
-  wardrobe: {
-    viewBox: "0 0 48 48",
-    attrs: `fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"`,
-    outline: `<path d="M20.73 27.126a6 6 0 0 1 6.54 0l15.55 10.107A2.593 2.593 0 0 1 41.407 42H6.593a2.593 2.593 0 0 1-1.413-4.767z" clip-rule="evenodd"/><path d="M24 25s6-8.686 6-12a6 6 0 0 0-12 0"/>`,
-    filled: `<path fill="currentColor" fill-rule="evenodd" d="M20.73 27.126a6 6 0 0 1 6.54 0l15.55 10.107A2.593 2.593 0 0 1 41.407 42H6.593a2.593 2.593 0 0 1-1.413-4.767z" clip-rule="evenodd"/><path d="M24 25s6-8.686 6-12a6 6 0 0 0-12 0"/>`,
+  gallery: {
+    viewBox: "0 0 24 24",
+    outline: `<path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 16H5V5h14zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5zM8 11a2 2 0 1 0 0-4a2 2 0 0 0 0 4"/>`,
+    filled: `<path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m-11 4a2 2 0 1 1 0 4a2 2 0 0 1 0-4m-3 11l4-5l2.5 3l3.5-4l4 6z"/>`,
   },
 
   favorites: {

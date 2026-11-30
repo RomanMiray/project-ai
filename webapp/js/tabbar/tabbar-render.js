@@ -2,9 +2,9 @@ import { tabbarIconPair, tabbarIconSingle } from "../icons/tabbar-icons.js";
 
 const TABS = [
   { icon: "home",      label: "Главная",  active: true },
-  { icon: "wardrobe",  label: "Гардероб" },
-  { icon: "create",    main: true },
   { icon: "favorites", label: "Любимые" },
+  { icon: "create",    main: true },
+  { icon: "gallery",   label: "Галерея" },
   { icon: "profile",   label: "Профиль" },
 ];
 
