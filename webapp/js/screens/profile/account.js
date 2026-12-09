@@ -10,7 +10,7 @@ function createBalanceCard() {
     <span class="balance-icon">${profileIcon("coins")}</span>
     <span class="balance-text">
       <span class="balance-label">Мой баланс</span>
-      <span class="balance-value">${profileState.balance} кредитов</span>
+      <span class="balance-value">${profileState.balance}</span>
     </span>
   `;
 

@@ -11,11 +11,11 @@
 
 const CA = {
   // BLUE: appears early, a bit stronger
-  blue: { edge: 5.5, deadZone: 0.06, curve: 1.1 },
+  blue: { edge: 3.4, deadZone: 0.06, curve: 1.1 },
   // RED: weaker and appears later
-  red:  { edge: 3.4, deadZone: 0.24, curve: 1.3 },
+  red:  { edge: 2.1, deadZone: 0.24, curve: 1.3 },
   // BLUE for the text labels only (icons keep the "blue" settings above): appears earlier
-  blueText: { edge: 5.5, deadZone: 0.0, curve: 0.9 },
+  blueText: { edge: 3.4, deadZone: 0.0, curve: 0.9 },
 };
 // Only the red fringe of the round create button is scaled down (1 = same as everything else)
 const CIRCLE_RED = 0.4;
@@ -23,8 +23,8 @@ const CIRCLE_RED = 0.4;
 // BLUE slightly below and to the left, RED slightly above and to the right (x / y in px).
 // On top of that the copies move sideways with the pill. alpha = how visible they are in the middle of the
 // lens; towards the rim they fade in to full strength.
-const LABEL_CA = { x: 1.5, y: 1.5, alpha: 0.65 };  // text under the icons
-const ICON_CA  = { x: 1.3, y: 1.3, alpha: 0.85 };  // tab icons (the round create button is not touched)
+const LABEL_CA = { x: 1.2, y: 1.2, alpha: 0.55 };  // text under the icons
+const ICON_CA  = { x: 1.0, y: 1.0, alpha: 0.75 };  // tab icons (the round create button is not touched)
 // edge: px shift of an object whose centre sits at the rim of the lens
 // deadZone: share of the half-width around the centre that stays clean (0..1)
 // curve: > 1 = weak near the start, ramps up towards the rim

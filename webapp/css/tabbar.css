@@ -1,7 +1,7 @@
 .tabbar{
   --r: calc(var(--tabbar-h) / 2);
-  --tabbar-grow:1.05; /* the whole tabbar (panel, icons, labels) grows by this factor while pressed */
-  --tabbar-grow-t:.55s cubic-bezier(.4,.1,.2,1); /* growth / release timing: soft start, so a quick tap barely pulses */
+  --tabbar-grow:1.10; /* the whole tabbar (panel, icons, labels) grows by this factor while pressed */
+  --tabbar-grow-t:.35s cubic-bezier(.4,.1,.2,1); /* growth / release timing: soft start, so a quick tap barely pulses */
   position:fixed;
   left:0;
   right:0;
