@@ -1,7 +1,8 @@
 .tabbar{
   --r: calc(var(--tabbar-h) / 2);
-  --tabbar-grow:1.10; /* the whole tabbar (panel, icons, labels) grows by this factor while pressed */
-  --tabbar-grow-t:.35s cubic-bezier(.4,.1,.2,1); /* growth / release timing: soft start, so a quick tap barely pulses */
+  --tabbar-grow:1.07;
+  --tabbar-grow-in:.38s cubic-bezier(.25,.5,.3,1);
+  --tabbar-grow-t:.24s cubic-bezier(.4,.1,.2,1);
   position:fixed;
   left:0;
   right:0;
@@ -30,7 +31,7 @@
   scale:var(--tabbar-grow);
   transform:scaleX(var(--sx, 1));
   translate:calc(var(--stx, 0px) * var(--tabbar-grow) / 2) 0;
-  transition:scale var(--tabbar-grow-t), transform 0s, translate 0s; /* follows the finger with no lag */
+  transition:scale var(--tabbar-grow-in), transform 0s, translate 0s;
 }
 
 /* Background layer, always below the content */
@@ -166,7 +167,7 @@
   scale:1 1;
   transform-origin:50% 50%;
   /* soft start, long smooth deceleration; growth is slow and has no overshoot */
-  transition:translate .42s cubic-bezier(.3,.75,.25,1), scale .36s cubic-bezier(.33,.1,.2,1);
+  transition:translate .42s cubic-bezier(.3,.75,.25,1), scale .26s cubic-bezier(.33,.1,.2,1);
 }
 .tabbar-indicator.is-dragging{
   scale:var(--gx, 1) var(--gy, 1);
@@ -187,10 +188,13 @@
   border-radius:inherit;
   overflow:hidden;
   opacity:0;
-  transition:opacity .15s ease;
+  transition:opacity .22s ease;
   pointer-events:none;
 }
-.tabbar-indicator.is-dragging .tabbar-lens{ opacity:1; }
+.tabbar-indicator.is-dragging .tabbar-lens{
+  opacity:1;
+  transition:opacity .16s ease;
+}
 
 /* Cancels the pill's non-uniform stretch, then applies one uniform zoom (same curve as the pill's growth) */
 .lens-zoom{
@@ -198,7 +202,7 @@
   inset:0;
   scale:1 1;
   transform-origin:50% 50%;
-  transition:scale .36s cubic-bezier(.33,.1,.2,1);
+  transition:scale .26s cubic-bezier(.33,.1,.2,1);
 }
 .tabbar-indicator.is-dragging .lens-zoom{
   scale:calc(var(--zoom) / var(--gx, 1)) calc(var(--zoom) / var(--gy, 1));
@@ -218,8 +222,8 @@
    so the fringe never gets inside the circle. --dx = how far the copy is shifted (set by lens.js).
    25px = radius of the button (50px / 2). */
 .lens-ca .tabbar-icon-main{
-  -webkit-mask-image:radial-gradient(circle 25px at calc(50% - var(--dx, 0px)) 50%, transparent calc(25px - .3px), #000 calc(25px - .3px));
-  mask-image:radial-gradient(circle 25px at calc(50% - var(--dx, 0px)) 50%, transparent calc(25px - .3px), #000 calc(25px - .3px));
+  -webkit-mask-image:radial-gradient(circle 25px at calc(50% - var(--dx, 0px)) calc(50% - var(--dy, 0px)), transparent calc(25px - .3px), #000 calc(25px - .3px));
+  mask-image:radial-gradient(circle 25px at calc(50% - var(--dx, 0px)) calc(50% - var(--dy, 0px)), transparent calc(25px - .3px), #000 calc(25px - .3px));
   -webkit-mask-repeat:no-repeat;
   mask-repeat:no-repeat;
 }

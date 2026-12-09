@@ -1,33 +1,35 @@
 // Lens content: crisp clones of the tab buttons inside the indicator, colour fringes (chromatic
 // aberration) and per-frame vars that cut the real buttons out under the pill.
 //
-// Chromatic aberration depends ONLY on position (never on speed):
+// Chromatic aberration depends on position; on top of that it gets a small boost while the pill
+// glides to a tapped tab on its own (--glide from drag.js):
 //  - blue and red have their own strength and start point (see CA below)
-//  - every icon and every label is treated as one object and shifted as a whole,
-//    so a word doubles cleanly instead of smearing
-//  - the shift depends on where the object's centre sits relative to the lens centre:
-//    objects in the middle of the lens stay clean, towards the rim the shift grows smoothly
+//  - every icon and every label is treated as one object and shifted as a whole
+//  - objects in the middle of the lens stay clean, towards the rim the shift grows smoothly
 //  - BLUE copy goes outwards (to the rim), RED copy goes inwards (to the middle of the pill)
 
 const CA = {
-  // BLUE: appears early, a bit stronger
-  blue: { edge: 3.4, deadZone: 0.06, curve: 1.1 },
-  // RED: weaker and appears later
-  red:  { edge: 2.1, deadZone: 0.24, curve: 1.3 },
-  // BLUE for the text labels only (icons keep the "blue" settings above): appears earlier
-  blueText: { edge: 3.4, deadZone: 0.0, curve: 0.9 },
+  blue:     { edge: 3.4, deadZone: 0.06, curve: 1.1 },
+  red:      { edge: 2.1, deadZone: 0.24, curve: 1.3 },
+  blueText: { edge: 3.4, deadZone: 0.0,  curve: 0.9 },
 };
-// Only the red fringe of the round create button is scaled down (1 = same as everything else)
-const CIRCLE_RED = 0.4;
-// Start state of the fringe, visible from the first moment of the press, even in the middle of the lens:
+
+// Chromatic aberration fades in / out instead of switching on in one frame (time constants, ms)
+const CA_IN = 110;
+const CA_OUT = 90;
+
+// Extra CA while the pill glides to a tapped tab (not while dragged by the finger)
+const GLIDE_BOOST = 0.6; // +60% at full glide
+const GLIDE_TAU = 60;    // ms, smoothing of the boost
+
+// Round create button: red fringe scale, base offset (px) and extra strength towards the rim
+const CIRCLE_RED = 0.7;
+const CIRCLE_CA = { x: 1.3, y: 1.3, k: 1.3 };
+
+// Start state of the fringe, visible from the first moment of the press:
 // BLUE slightly below and to the left, RED slightly above and to the right (x / y in px).
-// On top of that the copies move sideways with the pill. alpha = how visible they are in the middle of the
-// lens; towards the rim they fade in to full strength.
 const LABEL_CA = { x: 1.2, y: 1.2, alpha: 0.55 };  // text under the icons
-const ICON_CA  = { x: 1.0, y: 1.0, alpha: 0.75 };  // tab icons (the round create button is not touched)
-// edge: px shift of an object whose centre sits at the rim of the lens
-// deadZone: share of the half-width around the centre that stays clean (0..1)
-// curve: > 1 = weak near the start, ramps up towards the rim
+const ICON_CA  = { x: 1.0, y: 1.0, alpha: 0.75 };  // tab icons
 
 // t: -1..1, object centre relative to the lens centre -> signed shift in px (outwards is positive)
 const fringe = (t, p) => {
@@ -42,7 +44,6 @@ export function initLens(tabbar, indicatorEl) {
   lens.setAttribute("aria-hidden", "true");
   lens.inert = true;
 
-  // Inner wrapper gets the counter-scale (see CSS)
   const zoom = document.createElement("div");
   zoom.className = "lens-zoom";
   lens.appendChild(zoom);
@@ -57,7 +58,6 @@ export function initLens(tabbar, indicatorEl) {
     return track;
   };
 
-  // One colour layer: a full copy of the tab row whose icons/labels get shifted by applyCA()
   let layers = [];
   const makeLayer = (color, src, centers) => {
     const layer = document.createElement("div");
@@ -79,28 +79,23 @@ export function initLens(tabbar, indicatorEl) {
   const build = () => {
     const src = [...tabbar.children].filter(el => !el.classList.contains("tabbar-indicator"));
 
-    // each real button needs its own offsets for the cut-out mask (left and top in tab-row px)
     tabbar.querySelectorAll(":scope > .tabbar-btn").forEach((b) => {
       b.style.setProperty("--bx", b.offsetLeft + "px");
       b.style.setProperty("--bt", b.offsetTop + "px");
     });
-    // inner height of the tab row (the cut-out's bottom edge)
     tabbar.style.setProperty("--th", tabbar.clientHeight + "px");
 
-    // Centre of every icon / label in tab-row px (same order as the clones)
     const centers = src
       .flatMap(btn => [...btn.querySelectorAll(OBJ)])
       .map(el => el.closest(".tabbar-btn").offsetLeft + el.offsetLeft + el.offsetWidth / 2);
 
     layers = [];
-    // Bottom -> top: blue, red, crisp main layer
     zoom.replaceChildren(makeLayer("b", src, centers), makeLayer("r", src, centers), makeTrack("lens-main", src));
 
     const zoomK = parseFloat(getComputedStyle(lens).getPropertyValue("--zoom")) || 1;
     const gx = parseFloat(indicatorEl.style.getPropertyValue("--gx")) || 1;
     halfW = (indicatorEl.offsetWidth * gx) / zoomK / 2;
 
-    // top of the round button in tab-row px (its cut-out is a capsule, see CSS)
     const mainIcon = tabbar.querySelector(":scope > .tabbar-main .tabbar-icon-main");
     if (mainIcon) {
       const btn = mainIcon.closest(".tabbar-btn");
@@ -108,42 +103,64 @@ export function initLens(tabbar, indicatorEl) {
     }
   };
 
-  // center: lens centre in tab-row px
-  let center = 0;
+  let center = 0;    // lens centre in tab-row px
+  let strength = 0;  // 0..1, fade in / out of the whole effect
+  let glideS = 0;    // 0..1, smoothed glide boost
+  let str = 0;       // final multiplier used by applyCA
+  let lastT = 0;
+
   const applyCA = () => {
     for (const { color, items } of layers) {
-      const sign = color === "b" ? 1 : -1; // blue outwards, red inwards
+      const blue = color === "b";
       for (const { el, cx, k, circle, label } of items) {
-        const p = color === "b" ? (label ? CA.blueText : CA.blue) : CA.red;
-        const d = fringe((cx - center) / halfW, p) * k;
-        const base = label ? LABEL_CA : circle ? null : ICON_CA;
-        if (base) {
-          const near = Math.min(1, Math.abs(d) / p.edge);
-          // icons reach full strength sooner than text, so the middle of the range does not get weaker
-          const ramp = label ? near : Math.min(1, near * 3);
-          // s: 0 in the middle of the lens, +-1 towards the rim (smooth, so both sides are symmetric)
-          const s = Math.max(-1, Math.min(1, (cx - center) / halfW / 0.15));
-          // bx: middle = -base.x (blue left / red right), right rim = +base.x, left rim = -base.x
-          const bx = base.x * (s - 1 + Math.abs(s));
-          const x = color === "b" ? d + bx : -(d + bx);
-          const y = color === "b" ? base.y : -base.y;
+        const p = blue ? (label ? CA.blueText : CA.blue) : CA.red;
+        const t = (cx - center) / halfW;
+        const d = fringe(t, p) * k * str;
+        // s: 0 in the middle of the lens, +-1 towards the rim; side: middle = -1, rims = -1 / +1
+        const s = Math.max(-1, Math.min(1, t / 0.15));
+        const side = s - 1 + Math.abs(s);
+
+        if (circle) {
+          const dd = d * CIRCLE_CA.k;
+          const bx = CIRCLE_CA.x * side * str;
+          const x = blue ? dd + bx : -(dd + bx);
+          const y = (blue ? CIRCLE_CA.y : -CIRCLE_CA.y) * str;
           el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
-          el.style.opacity = (base.alpha + (1 - base.alpha) * ramp).toFixed(2);
+          // the mask keeps only the part outside the real circle, so it must know the shift
+          el.style.setProperty("--dx", x.toFixed(2) + "px");
+          el.style.setProperty("--dy", y.toFixed(2) + "px");
           continue;
         }
-        const px = `${(sign * d).toFixed(2)}px`;
-        el.style.transform = d ? `translateX(${px})` : "";
-        // the round button's copies are masked in CSS so only the part outside the circle stays;
-        // the mask has to know how far its copy was moved
-        if (circle) el.style.setProperty("--dx", px);
+
+        const base = label ? LABEL_CA : ICON_CA;
+        const near = Math.min(1, Math.abs(d) / p.edge);
+        // icons reach full strength sooner than text
+        const ramp = label ? near : Math.min(1, near * 3);
+        const bx = base.x * side * str;
+        const x = blue ? d + bx : -(d + bx);
+        const y = (blue ? base.y : -base.y) * str;
+        el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+        el.style.opacity = Math.min(1, (base.alpha + (1 - base.alpha) * ramp) * str).toFixed(2);
       }
     }
   };
 
   let raf = 0;
-  const loop = () => {
-    if (!indicatorEl.classList.contains("is-dragging")) {
+  const loop = (t = performance.now()) => {
+    const on = indicatorEl.classList.contains("is-dragging");
+    const dt = Math.min(48, lastT ? t - lastT : 16);
+    lastT = t;
+    strength += ((on ? 1 : 0) - strength) * (1 - Math.exp(-dt / (on ? CA_IN : CA_OUT)));
+    const g = on ? (parseFloat(indicatorEl.style.getPropertyValue("--glide")) || 0) : 0;
+    glideS += (g - glideS) * (1 - Math.exp(-dt / GLIDE_TAU));
+    str = strength * (1 + GLIDE_BOOST * glideS);
+
+    if (!on && strength < 0.02) {
       raf = 0;
+      lastT = 0;
+      strength = 0;
+      glideS = 0;
+      str = 0;
       for (const p of ["--lx", "--ly", "--hl", "--hw"]) tabbar.style.removeProperty(p);
       return;
     }
@@ -154,15 +171,11 @@ export function initLens(tabbar, indicatorEl) {
     const localCx = ((r.left + r.width / 2) - tr.left) / sc - tabbar.clientLeft;
     center = localCx;
 
-    // how far the pill is lifted above the row's centre, in tab-row px (positive = up).
-    // The lens content must stay under the real buttons, so the track is shifted by this much (see CSS).
     const scy = tr.height / tabbar.offsetHeight || 1;
     const lift = ((tr.top + tr.height / 2) - (r.top + r.height / 2)) / scy;
     tabbar.style.setProperty("--ly", lift.toFixed(2) + "px");
 
-    // where the lens samples the tab row (the pill's unscaled left edge)
     tabbar.style.setProperty("--lx", (localCx - indicatorEl.offsetWidth / 2).toFixed(2) + "px");
-    // the hole in the real buttons: the full, grown pill box
     tabbar.style.setProperty("--hl", (localCx - r.width / sc / 2).toFixed(2) + "px");
     tabbar.style.setProperty("--hw", (r.width / sc).toFixed(2) + "px");
 

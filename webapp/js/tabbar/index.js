@@ -15,14 +15,20 @@ export function initTabbar() {
   const indicator = createIndicator(tabbar, tabs);
   initLens(tabbar, indicator.el);
 
+  // Pill + highlight (called after the press is fully released)
   function commitSelection(btn) {
     if (!btn) return;
     highlightTab(tabs, btn);
     indicator.moveToButton(btn);
+  }
+
+  // Screen switch (called right on pointerup, no waiting for the release animation)
+  function selectScreen(btn) {
+    if (!btn) return;
     showScreen(btn.dataset.label);
   }
 
-  initDrag({ tabbar, tabs, indicator, onCommit: commitSelection });
+  initDrag({ tabbar, tabs, indicator, onSelect: selectScreen, onCommit: commitSelection });
 
   // Keyboard activation (Enter/Space) fires click with detail === 0;
   // mouse/touch clicks are already handled by the drag logic.
@@ -30,6 +36,7 @@ export function initTabbar() {
     btn.addEventListener("click", (e) => {
       if (e.detail !== 0) return;
       commitSelection(btn);
+      selectScreen(btn);
     });
   });
 

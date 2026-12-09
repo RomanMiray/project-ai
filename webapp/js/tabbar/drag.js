@@ -1,39 +1,59 @@
 import { FOLLOW_TAU } from "./config.js";
 import { nearestTab, highlightTab } from "./helpers.js";
 
-/* Drag flow:
-   1. pointerdown: pill grows; its target is the pressed tab's centre.
-   2. Every frame the pill eases towards (target + pointer delta), so it glides to the tab
-      and follows the finger at the same time, no hold needed.
-      Past the outermost tab the panel stretches and the pill pokes out (see indicator.moveToX).
-      Vertical movement only lifts the pill (indicator.setLift).
-   3. pointerup: stretch is released, pill snaps to the nearest tab and onCommit fires. */
-export function initDrag({ tabbar, tabs, indicator, onCommit }) {
-  let dragging = false;
+const MIN_PRESS = 200;   // ms: a quick tap is played out to this length
+const MOVE_SLOP = 8;     // px: finger moved more than this = dragging (no glide boost)
+const GLIDE_RANGE = 40;  // px: distance left to travel at which the CA glide boost is at full strength
+
+export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
+  let dragging = false;  // finger is down
+  let pressed = false;   // is-dragging is on (finger down OR a tap being played out)
+  let moved = false;     // finger has moved past MOVE_SLOP
+  let releaseTimer = 0;
+  let downT = 0;
   let hoveredTab = null;
   let downX = 0;
   let downY = 0;
-  let startCenter = 0;   // centre (client X) of the pressed tab once the panel has finished swelling
-  let targetCenter = 0;  // where the finger wants the pill
-  let shownCenter = 0;   // eased position actually shown
+  let startCenter = 0;
+  let targetCenter = 0;
+  let shownCenter = 0;
   let raf = 0;
   let lastT = 0;
 
+  // Client X of a tab's centre once the panel has fully swollen
+  function grownCenter(tab) {
+    const pr = tabbar.getBoundingClientRect();
+    const tr = tab.getBoundingClientRect();
+    const grow = parseFloat(getComputedStyle(tabbar).getPropertyValue("--tabbar-grow")) || 1;
+    const cur = indicator.scale();
+    const panelC = pr.left + pr.width / 2;
+    return panelC + ((tr.left + tr.width / 2) - panelC) * grow / cur;
+  }
+
   function frame(t) {
     raf = 0;
-    if (!dragging) return;
+    if (!pressed) return;
     const dt = Math.min(48, t - lastT || 16);
     lastT = t;
     const k = 1 - Math.exp(-dt / FOLLOW_TAU);
     shownCenter += (targetCenter - shownCenter) * k;
     indicator.moveToX(shownCenter);
+
+    // CA boost only while the pill travels on its own (tap), not while the finger drives it
+    const glide = moved ? 0 : Math.min(1, Math.abs(targetCenter - shownCenter) / GLIDE_RANGE);
+    indicator.el.style.setProperty("--glide", glide.toFixed(3));
+
     raf = requestAnimationFrame(frame);
   }
 
   function onPointerMove(e) {
     if (!dragging) return;
-    targetCenter = startCenter + (e.clientX - downX);
-    indicator.setLift(e.clientY - downY);
+    const dx = e.clientX - downX;
+    const dy = e.clientY - downY;
+    if (!moved && Math.hypot(dx, dy) > MOVE_SLOP) moved = true;
+
+    targetCenter = startCenter + dx;
+    indicator.setLift(dy);
 
     const nearest = nearestTab(tabs, targetCenter);
     if (nearest !== hoveredTab) {
@@ -42,33 +62,61 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
     }
   }
 
+  // Real release: pill shrinks, panel springs back, pill snaps to the tab
+  function release() {
+    releaseTimer = 0;
+    pressed = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    document.body.style.userSelect = "";
+    indicator.el.classList.remove("is-dragging");
+    indicator.el.style.removeProperty("--glide");
+    indicator.setStretch(0);
+    indicator.setLift(0);
+    indicator.setInstant(false);
+    onCommit(nearestTab(tabs, targetCenter));
+  }
+
   function endDrag() {
     if (!dragging) return;
     dragging = false;
-    cancelAnimationFrame(raf);
-    raf = 0;
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", endDrag);
     window.removeEventListener("pointercancel", endDrag);
-    document.body.style.userSelect = "";
-    indicator.el.classList.remove("is-dragging");
-    indicator.setStretch(0); // glass springs back (transition in CSS)
-    indicator.setLift(0);
 
     const finalTab = nearestTab(tabs, targetCenter);
-    indicator.setInstant(false);
-    onCommit(finalTab);
+    highlightTab(tabs, finalTab);
+    onSelect?.(finalTab); // switch the screen right away
+
+    const held = performance.now() - downT;
+    if (held >= MIN_PRESS) {
+      release();
+      return;
+    }
+
+    // Quick tap: keep the pressed state a bit longer, pill glides onto the tab
+    indicator.setLift(0);
+    targetCenter = grownCenter(finalTab);
+    releaseTimer = setTimeout(release, MIN_PRESS - held);
   }
 
   tabbar.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".tabbar-main")) return;
     if (typeof e.button === "number" && e.button !== 0) return;
 
-    // Pressed tab, or the nearest one if the press landed in a gap
-    const pressed = e.target.closest(".tabbar-btn:not(.tabbar-main)");
-    const target = pressed || nearestTab(tabs, e.clientX);
+    // A new press while a tap is still being played out continues from the current state
+    if (releaseTimer) {
+      clearTimeout(releaseTimer);
+      releaseTimer = 0;
+    }
+
+    const pressedBtn = e.target.closest(".tabbar-btn:not(.tabbar-main)");
+    const target = pressedBtn || nearestTab(tabs, e.clientX);
 
     dragging = true;
+    pressed = true;
+    moved = false;
+    downT = performance.now();
     hoveredTab = target;
     highlightTab(tabs, target);
     document.body.style.userSelect = "none";
@@ -76,22 +124,14 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
     downX = e.clientX;
     downY = e.clientY;
 
-    // The panel swells about its centre while pressed, so tabs drift outwards.
-    // Aim at the tab's position AFTER the swell, so the pill ends exactly under it.
-    const pr = tabbar.getBoundingClientRect();
-    const tr = target.getBoundingClientRect();
-    const grow = parseFloat(getComputedStyle(tabbar).getPropertyValue("--tabbar-grow")) || 1;
-    const cur = indicator.scale();
-    const panelC = pr.left + pr.width / 2;
-    startCenter = panelC + ((tr.left + tr.width / 2) - panelC) * grow / cur;
+    startCenter = grownCenter(target);
     targetCenter = startCenter;
 
-    // Start from where the pill is now and glide, instead of jumping
     const ir = indicator.el.getBoundingClientRect();
     shownCenter = ir.left + ir.width / 2;
 
     indicator.el.classList.add("is-dragging");
-    indicator.setInstant(true); // JS easing replaces the CSS slide while pressed (scale stays animated)
+    indicator.setInstant(true);
     indicator.moveToX(shownCenter);
 
     window.addEventListener("pointermove", onPointerMove);
@@ -99,6 +139,6 @@ export function initDrag({ tabbar, tabs, indicator, onCommit }) {
     window.addEventListener("pointercancel", endDrag);
 
     lastT = performance.now();
-    raf = requestAnimationFrame(frame);
+    if (!raf) raf = requestAnimationFrame(frame);
   });
 }
