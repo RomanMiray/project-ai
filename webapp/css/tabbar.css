@@ -59,8 +59,8 @@
   background-size: auto, var(--r) 100%, var(--r) 100%, calc(100% - 2 * var(--r)) 100%;
   background-position: 0 0, 0 0, 100% 0, 50% 0;
   background-repeat:no-repeat;
-  -webkit-backdrop-filter:blur(7px) saturate(150%) brightness(.72);
-  backdrop-filter:blur(7px) saturate(150%) brightness(.72);
+  -webkit-backdrop-filter:blur(3.5px) saturate(150%) brightness(.72);
+  backdrop-filter:blur(3.5px) saturate(150%) brightness(.72);
   box-shadow:inset 0 0 8px #ffffff0d, 0 10px 30px rgb(0 0 0 / .35);
 }
 
@@ -208,15 +208,17 @@
   scale:calc(var(--zoom) / var(--gx, 1)) calc(var(--zoom) / var(--gy, 1));
 }
 
-/* Colour fringes: red and blue copies of the content, shifted per object by lens.js */
+/* Colour fringes: blue, red, cyan and orange copies of the content, shifted per object by lens.js */
 .lens-ca{
   position:absolute;
   inset:0;
   transform-origin:50% 50%;
   opacity:1;
 }
-.lens-ca-r .lens-track{ filter:url(#ch-r) blur(.2px); }
-.lens-ca-b .lens-track{ filter:url(#ch-b) blur(.2px); }
+.lens-ca-r .lens-track{ filter:url(#ch-r); }
+.lens-ca-b .lens-track{ filter:url(#ch-b); }
+.lens-ca-o .lens-track{ filter:url(#ch-o); }
+.lens-ca-c .lens-track{ filter:url(#ch-c); }
 
 /* Colour copies of the round button: only the part outside the real circle is kept,
    so the fringe never gets inside the circle. --dx = how far the copy is shifted (set by lens.js).
@@ -325,4 +327,4 @@
   width:var(--main-icon-size);
   height:var(--main-icon-size);
 }
-.tabbar-main:active .tabbar-icon-main{transform:scale(.92);}  
+.tabbar-main:active .tabbar-icon-main{transform:scale(.92);}

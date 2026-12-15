@@ -9,9 +9,34 @@
 //  - BLUE copy goes outwards (to the rim), RED copy goes inwards (to the middle of the pill)
 
 const CA = {
-  blue:     { edge: 3.4, deadZone: 0.06, curve: 1.1 },
-  red:      { edge: 2.1, deadZone: 0.24, curve: 1.3 },
-  blueText: { edge: 3.4, deadZone: 0.0,  curve: 0.9 },
+  blue:     { edge: 2.0, deadZone: 0.06, curve: 1.1 },
+  red:      { edge: 1.3, deadZone: 0.24, curve: 1.3 },
+  blueText: { edge: 2.0, deadZone: 0.0,  curve: 0.9 },
+};
+
+// Two-step fringe: a light colour next to the object, the deep colour further out.
+//   blue side: object -> cyan -> blue      red side: object -> orange -> red
+// In the middle of the lens only the light colour is visible; towards the rim the deep one slides out from under it.
+const NEAR_SHIFT = 0.45; // cyan / orange: part of the full shift
+const FAR_SHIFT = 1.0;   // blue / red at the rim: part of the full shift (bigger = wider deep band)
+const RIM_FROM = 0.1;    // |t| where blue / red start to appear (0 = lens middle, 1 = rim)
+const RIM_TO = 0.7;      // |t| where they are at full strength
+const LIGHT_COLORS = { c: [0.25, 0.85, 1], o: [1, 0.6, 0.1] }; // r, g, b in 0..1
+
+const smooth = (a, b, v) => {
+  const x = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
+
+// SVG filters that repaint a copy in one flat colour, keeping its alpha
+const addLightFilters = () => {
+  if (document.getElementById("ch-c")) return;
+  const filters = Object.entries(LIGHT_COLORS).map(([id, [r, g, b]]) => `
+    <filter id="ch-${id}" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0"/>
+    </filter>`).join("");
+  document.body.insertAdjacentHTML("beforeend",
+    `<svg width="0" height="0" aria-hidden="true" style="position:absolute">${filters}</svg>`);
 };
 
 // Chromatic aberration fades in / out instead of switching on in one frame (time constants, ms)
@@ -39,6 +64,8 @@ const fringe = (t, p) => {
 };
 
 export function initLens(tabbar, indicatorEl) {
+  addLightFilters();
+
   const lens = document.createElement("div");
   lens.className = "tabbar-lens";
   lens.setAttribute("aria-hidden", "true");
@@ -67,7 +94,7 @@ export function initLens(tabbar, indicatorEl) {
     const items = [...track.querySelectorAll(OBJ)].map((el, i) => ({
       el,
       cx: centers[i],
-      k: color === "r" && el.classList.contains("tabbar-icon-main") ? CIRCLE_RED : 1,
+      k: (color === "r" || color === "o") && el.classList.contains("tabbar-icon-main") ? CIRCLE_RED : 1,
       circle: el.classList.contains("tabbar-icon-main"),
       label: el.classList.contains("tabbar-label"),
     }));
@@ -90,7 +117,11 @@ export function initLens(tabbar, indicatorEl) {
       .map(el => el.closest(".tabbar-btn").offsetLeft + el.offsetLeft + el.offsetWidth / 2);
 
     layers = [];
-    zoom.replaceChildren(makeLayer("b", src, centers), makeLayer("r", src, centers), makeTrack("lens-main", src));
+    // order = stacking: deep colours at the bottom, light ones over them, the real content on top
+    zoom.replaceChildren(
+      ...["b", "r", "c", "o"].map(color => makeLayer(color, src, centers)),
+      makeTrack("lens-main", src),
+    );
 
     const zoomK = parseFloat(getComputedStyle(lens).getPropertyValue("--zoom")) || 1;
     const gx = parseFloat(indicatorEl.style.getPropertyValue("--gx")) || 1;
@@ -111,11 +142,15 @@ export function initLens(tabbar, indicatorEl) {
 
   const applyCA = () => {
     for (const { color, items } of layers) {
-      const blue = color === "b";
+      const blue = color === "b" || color === "c"; // outwards side
+      const deep = color === "b" || color === "r";
       for (const { el, cx, k, circle, label } of items) {
         const p = blue ? (label ? CA.blueText : CA.blue) : CA.red;
         const t = (cx - center) / halfW;
         const d = fringe(t, p) * k * str;
+        const rim = smooth(RIM_FROM, RIM_TO, Math.abs(t));
+        const step = deep ? NEAR_SHIFT + (FAR_SHIFT - NEAR_SHIFT) * rim : NEAR_SHIFT;
+        const vis = deep ? rim : 1;
         // s: 0 in the middle of the lens, +-1 towards the rim; side: middle = -1, rims = -1 / +1
         const s = Math.max(-1, Math.min(1, t / 0.15));
         const side = s - 1 + Math.abs(s);
@@ -123,8 +158,9 @@ export function initLens(tabbar, indicatorEl) {
         if (circle) {
           const dd = d * CIRCLE_CA.k;
           const bx = CIRCLE_CA.x * side * str;
-          const x = blue ? dd + bx : -(dd + bx);
-          const y = (blue ? CIRCLE_CA.y : -CIRCLE_CA.y) * str;
+          const x = (blue ? dd + bx : -(dd + bx)) * step;
+          const y = (blue ? CIRCLE_CA.y : -CIRCLE_CA.y) * str * step;
+          el.style.opacity = vis.toFixed(2);
           el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
           // the mask keeps only the part outside the real circle, so it must know the shift
           el.style.setProperty("--dx", x.toFixed(2) + "px");
@@ -137,10 +173,10 @@ export function initLens(tabbar, indicatorEl) {
         // icons reach full strength sooner than text
         const ramp = label ? near : Math.min(1, near * 3);
         const bx = base.x * side * str;
-        const x = blue ? d + bx : -(d + bx);
-        const y = (blue ? base.y : -base.y) * str;
+        const x = (blue ? d + bx : -(d + bx)) * step;
+        const y = (blue ? base.y : -base.y) * str * step;
         el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
-        el.style.opacity = Math.min(1, (base.alpha + (1 - base.alpha) * ramp) * str).toFixed(2);
+        el.style.opacity = Math.min(1, (base.alpha + (1 - base.alpha) * ramp) * str * vis).toFixed(2);
       }
     }
   };

@@ -97,6 +97,9 @@
   flex-direction:column;
   gap:14px;
 }
+.profile-header + .profile-stack{
+  margin-top:18px;
+}
 .profile-group{
   position:relative;
   display:flex;
