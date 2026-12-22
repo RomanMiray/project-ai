@@ -1,4 +1,3 @@
-// Tab whose center is closest to x; works even when the pointer leaves the panel
 export function nearestTab(tabs, x) {
   let closest = tabs[0];
   let minDist = Infinity;

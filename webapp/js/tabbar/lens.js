@@ -9,7 +9,7 @@
 //  - BLUE copy goes outwards (to the rim), RED copy goes inwards (to the middle of the pill)
 
 const CA = {
-  blue:     { edge: 2.0, deadZone: 0.06, curve: 1.1 },
+  blue:     { edge: 2.0, deadZone: 0.0,  curve: 1.1 },
   red:      { edge: 1.3, deadZone: 0.24, curve: 1.3 },
   blueText: { edge: 2.0, deadZone: 0.0,  curve: 0.9 },
 };
@@ -19,9 +19,20 @@ const CA = {
 // In the middle of the lens only the light colour is visible; towards the rim the deep one slides out from under it.
 const NEAR_SHIFT = 0.45; // cyan / orange: part of the full shift
 const FAR_SHIFT = 1.0;   // blue / red at the rim: part of the full shift (bigger = wider deep band)
-const RIM_FROM = 0.1;    // |t| where blue / red start to appear (0 = lens middle, 1 = rim)
-const RIM_TO = 0.7;      // |t| where they are at full strength
-const LIGHT_COLORS = { c: [0.25, 0.85, 1], o: [1, 0.6, 0.1] }; // r, g, b in 0..1
+
+// |t| range where the deep colour appears (0 = lens middle, 1 = rim).
+// BLUE starts and finishes earlier than RED, so while the pill is moved the blue fringe
+// has time to fully show up before it slides out behind the edge of the pill.
+const RIM_FROM = 0.1;       // RED: |t| where it starts to appear
+const RIM_TO = 0.7;         // RED: |t| where it is at full strength
+const BLUE_RIM_FROM = 0.0;  // BLUE: visible from the lens middle
+const BLUE_RIM_TO = 0.3;    // BLUE: reaches full strength much earlier than red
+const FRINGE_COLORS = {
+  b: [0, 0, 1],
+  r: [1, 0, 0],
+  c: [0.25, 0.85, 1],
+  o: [1, 0.6, 0.1],
+}; // r, g, b in 0..1
 
 const smooth = (a, b, v) => {
   const x = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -31,7 +42,7 @@ const smooth = (a, b, v) => {
 // SVG filters that repaint a copy in one flat colour, keeping its alpha
 const addLightFilters = () => {
   if (document.getElementById("ch-c")) return;
-  const filters = Object.entries(LIGHT_COLORS).map(([id, [r, g, b]]) => `
+  const filters = Object.entries(FRINGE_COLORS).map(([id, [r, g, b]]) => `
     <filter id="ch-${id}" color-interpolation-filters="sRGB">
       <feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0"/>
     </filter>`).join("");
@@ -40,7 +51,7 @@ const addLightFilters = () => {
 };
 
 // Chromatic aberration fades in / out instead of switching on in one frame (time constants, ms)
-const CA_IN = 110;
+const CA_IN = 80;
 const CA_OUT = 90;
 
 // Extra CA while the pill glides to a tapped tab (not while dragged by the finger)
@@ -103,6 +114,16 @@ export function initLens(tabbar, indicatorEl) {
   };
 
   let halfW = 50; // half of the visible lens width, in tab-row px
+  let zoomK = 1;  // lens magnification (--zoom)
+
+  // Size of one SCREEN pixel in lens-local px (updated every frame in loop()).
+  // Colour copies are shifted by a whole number of screen pixels, so they keep exactly the same
+  // sub-pixel phase as the real text / icons and are not resampled (that resampling looked like blur).
+  let unitX = 0.5;
+  let unitY = 0.5;
+  const snapX = (v) => Math.round(v / unitX) * unitX;
+  const snapY = (v) => Math.round(v / unitY) * unitY;
+
   const build = () => {
     const src = [...tabbar.children].filter(el => !el.classList.contains("tabbar-indicator"));
 
@@ -123,7 +144,7 @@ export function initLens(tabbar, indicatorEl) {
       makeTrack("lens-main", src),
     );
 
-    const zoomK = parseFloat(getComputedStyle(lens).getPropertyValue("--zoom")) || 1;
+    zoomK = parseFloat(getComputedStyle(lens).getPropertyValue("--zoom")) || 1;
     const gx = parseFloat(indicatorEl.style.getPropertyValue("--gx")) || 1;
     halfW = (indicatorEl.offsetWidth * gx) / zoomK / 2;
 
@@ -148,7 +169,10 @@ export function initLens(tabbar, indicatorEl) {
         const p = blue ? (label ? CA.blueText : CA.blue) : CA.red;
         const t = (cx - center) / halfW;
         const d = fringe(t, p) * k * str;
-        const rim = smooth(RIM_FROM, RIM_TO, Math.abs(t));
+        // blue gets its own, earlier range than red
+        const rim = blue
+          ? smooth(BLUE_RIM_FROM, BLUE_RIM_TO, Math.abs(t))
+          : smooth(RIM_FROM, RIM_TO, Math.abs(t));
         const step = deep ? NEAR_SHIFT + (FAR_SHIFT - NEAR_SHIFT) * rim : NEAR_SHIFT;
         const vis = deep ? rim : 1;
         // s: 0 in the middle of the lens, +-1 towards the rim; side: middle = -1, rims = -1 / +1
@@ -158,8 +182,8 @@ export function initLens(tabbar, indicatorEl) {
         if (circle) {
           const dd = d * CIRCLE_CA.k;
           const bx = CIRCLE_CA.x * side * str;
-          const x = (blue ? dd + bx : -(dd + bx)) * step;
-          const y = (blue ? CIRCLE_CA.y : -CIRCLE_CA.y) * str * step;
+          const x = snapX((blue ? dd + bx : -(dd + bx)) * step);
+          const y = snapY((blue ? CIRCLE_CA.y : -CIRCLE_CA.y) * str * step);
           el.style.opacity = vis.toFixed(2);
           el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
           // the mask keeps only the part outside the real circle, so it must know the shift
@@ -173,8 +197,8 @@ export function initLens(tabbar, indicatorEl) {
         // icons reach full strength sooner than text
         const ramp = label ? near : Math.min(1, near * 3);
         const bx = base.x * side * str;
-        const x = (blue ? d + bx : -(d + bx)) * step;
-        const y = (blue ? base.y : -base.y) * str * step;
+        const x = snapX((blue ? d + bx : -(d + bx)) * step);
+        const y = snapY((blue ? base.y : -base.y) * str * step);
         el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
         el.style.opacity = Math.min(1, (base.alpha + (1 - base.alpha) * ramp) * str * vis).toFixed(2);
       }
@@ -208,6 +232,10 @@ export function initLens(tabbar, indicatorEl) {
     center = localCx;
 
     const scy = tr.height / tabbar.offsetHeight || 1;
+    // lens-local px per screen pixel = 1 / (devicePixelRatio * panel scale * lens zoom)
+    const dpr = window.devicePixelRatio || 1;
+    unitX = 1 / (dpr * sc * zoomK);
+    unitY = 1 / (dpr * scy * zoomK);
     const lift = ((tr.top + tr.height / 2) - (r.top + r.height / 2)) / scy;
     tabbar.style.setProperty("--ly", lift.toFixed(2) + "px");
 

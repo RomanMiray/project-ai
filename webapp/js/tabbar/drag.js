@@ -1,14 +1,14 @@
 import { FOLLOW_TAU } from "./config.js";
 import { nearestTab, highlightTab } from "./helpers.js";
 
-const MIN_PRESS = 200;   // ms: a quick tap is played out to this length
-const MOVE_SLOP = 8;     // px: finger moved more than this = dragging (no glide boost)
-const GLIDE_RANGE = 40;  // px: distance left to travel at which the CA glide boost is at full strength
+const MIN_PRESS = 200;
+const MOVE_SLOP = 8;
+const GLIDE_RANGE = 40;
 
 export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
-  let dragging = false;  // finger is down
-  let pressed = false;   // is-dragging is on (finger down OR a tap being played out)
-  let moved = false;     // finger has moved past MOVE_SLOP
+  let dragging = false;
+  let pressed = false;
+  let moved = false;
   let releaseTimer = 0;
   let downT = 0;
   let hoveredTab = null;
@@ -20,7 +20,6 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
   let raf = 0;
   let lastT = 0;
 
-  // Client X of a tab's centre once the panel has fully swollen
   function grownCenter(tab) {
     const pr = tabbar.getBoundingClientRect();
     const tr = tab.getBoundingClientRect();
@@ -39,7 +38,6 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
     shownCenter += (targetCenter - shownCenter) * k;
     indicator.moveToX(shownCenter);
 
-    // CA boost only while the pill travels on its own (tap), not while the finger drives it
     const glide = moved ? 0 : Math.min(1, Math.abs(targetCenter - shownCenter) / GLIDE_RANGE);
     indicator.el.style.setProperty("--glide", glide.toFixed(3));
 
@@ -62,7 +60,6 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
     }
   }
 
-  // Real release: pill shrinks, panel springs back, pill snaps to the tab
   function release() {
     releaseTimer = 0;
     pressed = false;
@@ -86,7 +83,7 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
 
     const finalTab = nearestTab(tabs, targetCenter);
     highlightTab(tabs, finalTab);
-    onSelect?.(finalTab); // switch the screen right away
+    onSelect?.(finalTab);
 
     const held = performance.now() - downT;
     if (held >= MIN_PRESS) {
@@ -94,7 +91,6 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
       return;
     }
 
-    // Quick tap: keep the pressed state a bit longer, pill glides onto the tab
     indicator.setLift(0);
     targetCenter = grownCenter(finalTab);
     releaseTimer = setTimeout(release, MIN_PRESS - held);
@@ -104,7 +100,6 @@ export function initDrag({ tabbar, tabs, indicator, onSelect, onCommit }) {
     if (e.target.closest(".tabbar-main")) return;
     if (typeof e.button === "number" && e.button !== 0) return;
 
-    // A new press while a tap is still being played out continues from the current state
     if (releaseTimer) {
       clearTimeout(releaseTimer);
       releaseTimer = 0;
