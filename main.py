@@ -6,7 +6,8 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
 from config import BOT_TOKEN
-from handlers import callbacks, messages
+from handlers import messages
+from handlers import callbacks
 
 
 async def main() -> None:
