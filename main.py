@@ -5,6 +5,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
+from backend.storage import database
 from config import BOT_TOKEN
 from handlers import messages
 from handlers import callbacks
@@ -24,8 +25,9 @@ async def main() -> None:
         callbacks.router,
     )
 
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
+    async with database() as pool:
+        await bot.delete_webhook()
+        await dp.start_polling(bot, pool=pool)
 
 
 if __name__ == "__main__":

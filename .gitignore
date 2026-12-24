@@ -2,3 +2,6 @@
 .venv
 .DS_Store
 .vscode
+__pycache__/
+.neon
+node_modules/

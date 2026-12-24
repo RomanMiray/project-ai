@@ -291,3 +291,5 @@
   height:var(--main-icon-size);
 }
 .tabbar-main:active .tabbar-icon-main{transform:scale(.92);}
+
+.tabbar[hidden] { display: none; }

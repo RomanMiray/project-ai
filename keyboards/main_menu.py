@@ -11,7 +11,7 @@ def get_main_menu() -> InlineKeyboardMarkup:
     )
     builder.button(
         text="Профиль",
-        callback_data="profile",
+        web_app=WebAppInfo(url=WEB_APP_URL + "?screen=profile"),
     )
     builder.button(
         text="Пополнить баланс",
