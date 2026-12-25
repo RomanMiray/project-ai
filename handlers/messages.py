@@ -19,3 +19,9 @@ async def cmd_start(message: Message, pool):
         await message.answer("Аккаунт создан в локальной базе. Открой сайт на Mac в браузере — http://127.0.0.1:8001")
         return
     await message.answer(f"<b>Привет! Вот что я умею:</b>", reply_markup=get_main_menu())
+
+
+@router.message(Command("id"))
+async def cmd_id(message: Message):
+    if message.from_user:
+        await message.answer(f"Твой Telegram ID: <code>{message.from_user.id}</code>")

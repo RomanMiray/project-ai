@@ -1,2 +1,4 @@
 -r requirements.txt
 pgserver==0.1.4
+
+httpx>=0.28,<1

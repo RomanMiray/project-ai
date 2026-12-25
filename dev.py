@@ -41,6 +41,7 @@ def local_app(url):
     from starlette.middleware.trustedhost import TrustedHostMiddleware
     from backend.api import app, login
 
+    app.state.local_admin_id = -1
     key = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 

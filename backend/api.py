@@ -6,10 +6,11 @@ from urllib.parse import urlsplit
 import aiohttp
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from backend import auth
+from backend.access import current_user, public_user
+from backend.catalog import router as catalog_router
 from backend.storage import database, save_user
 from config import WEB_APP_URL
 
@@ -22,9 +23,10 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(catalog_router)
 site = urlsplit(WEB_APP_URL)
 app.add_middleware(CORSMiddleware, allow_origins=[f"{site.scheme}://{site.netloc}"],
-                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+                   allow_methods=["GET", "POST", "PUT"], allow_headers=["Authorization", "Content-Type"])
 
 
 class MiniLogin(BaseModel):
@@ -38,7 +40,7 @@ class CodeLogin(BaseModel):
 
 async def login(profile):
     row = await save_user(app.state.pool, *profile)
-    return {"token": auth.session_token(row["telegram_id"]), "user": dict(row)}
+    return {"token": auth.session_token(row["telegram_id"]), "user": public_user(app, row)}
 
 
 @app.post("/auth/mini-app")
@@ -75,13 +77,6 @@ async def website(body: CodeLogin, response: Response):
 
 
 @app.get("/me")
-async def me(response: Response, credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False))):
+async def me(response: Response, user=Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
-    if not credentials:
-        raise HTTPException(401, "Требуется вход")
-    user_id = auth.session_user(credentials.credentials)
-    row = await app.state.pool.fetchrow(
-        "SELECT telegram_id, name, username, photo_url FROM users WHERE telegram_id = $1", user_id)
-    if not row:
-        raise HTTPException(401, "Войдите снова")
-    return dict(row)
+    return public_user(app, user)

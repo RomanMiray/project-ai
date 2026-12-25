@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 import asyncpg
@@ -22,6 +23,15 @@ async def database():
                     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
                 )
             """)
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+            """)
+            for path in sorted(Path(__file__).with_name("migrations").glob("*.sql")):
+                if not await conn.fetchval("SELECT 1 FROM schema_migrations WHERE name = $1", path.name):
+                    await conn.execute(path.read_text())
+                    await conn.execute("INSERT INTO schema_migrations (name) VALUES ($1)", path.name)
         yield pool
     finally:
         await pool.close()
@@ -34,5 +44,5 @@ async def save_user(pool, telegram_id, name, username, photo_url=None, *, from_b
         ON CONFLICT (telegram_id) DO UPDATE SET
             name = EXCLUDED.name, username = EXCLUDED.username,
             photo_url = CASE WHEN $5 THEN users.photo_url ELSE EXCLUDED.photo_url END
-        RETURNING telegram_id, name, username, photo_url
+        RETURNING telegram_id, name, username, photo_url, is_admin
     """, telegram_id, name, username, photo_url, from_bot)

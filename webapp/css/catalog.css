@@ -1,0 +1,91 @@
+.catalog-button {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 16px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.catalog-button.primary {
+  background: var(--accent-a);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.catalog-button:disabled { opacity: .5; cursor: wait; }
+.catalog-button:focus-visible, .card-open:focus-visible {
+  outline: 2px solid #aa82ff;
+  outline-offset: 3px;
+}
+.catalog-button[hidden], .admin-catalog[hidden], .admin-preview[hidden] { display: none; }
+.admin-entry { margin: 20px 0; width: 100%; }
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 24px 14px;
+}
+.scenario-thumb { display: block; border-radius: 18px; }
+.scenario-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-open { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; }
+.catalog-section > .catalog-button { margin-top: 16px; }
+.catalog-toolbar, .form-columns, .form-actions, .admin-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.catalog-toolbar { margin-bottom: 24px; }
+.catalog-toolbar > * { min-width: 0; flex: 1; }
+.admin-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
+.admin-heading .section-title { margin: 0; font-size: 24px; background: transparent; }
+.scenario-form { display: grid; gap: 18px; max-width: 680px; }
+.scenario-form label { display: grid; gap: 8px; font-size: 14px; min-width: 0; }
+.scenario-form input, .scenario-form textarea, .scenario-form select,
+.catalog-toolbar input, .catalog-toolbar select, .admin-search {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--text);
+  background: var(--card);
+  font: inherit;
+  font-size: 14px;
+}
+.scenario-form textarea { resize: vertical; }
+.scenario-form select option, .catalog-toolbar select option { background: #171719; color: #fff; }
+.form-columns { align-items: start; }
+.form-columns > * { flex: 1; }
+.field-help, .form-status { font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.form-status:empty { display: none; }
+.admin-preview { width: 160px; max-height: 220px; object-fit: cover; border-radius: 14px; }
+.admin-list { margin-top: 16px; }
+.admin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding: 18px 0;
+}
+.admin-row > div { min-width: 0; overflow-wrap: anywhere; }
+.admin-row h3 { margin: 0 0 6px; font-size: 15px; }
+.admin-row p { margin: 0; font-size: 12px; color: var(--text-dim); }
+.scenario-dialog {
+  width: min(480px, calc(100vw - 28px));
+  max-height: 88vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 20px;
+}
+.scenario-dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(5px); }
+.scenario-dialog > img { display: block; width: 100%; max-height: 45vh; object-fit: contain; margin-top: 16px; border-radius: 16px; }
+.scenario-dialog p { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .form-columns, .catalog-toolbar { flex-direction: column; align-items: stretch; }
+  .admin-row { flex-wrap: wrap; }
+  .admin-heading .catalog-button { width: 100%; }
+}

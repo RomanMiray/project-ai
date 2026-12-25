@@ -5,15 +5,41 @@ const prefix = "lumina:" + location.pathname + ":";
 const sessionKey = prefix + "session";
 const flowKey = prefix + "login";
 
-async function request(path, options) {
-  if (!apiUrl) throw new Error("Сервис входа ещё не подключён.");
-  const response = await fetch(apiUrl.replace(/\/$/, "") + path, options);
+export function apiAddress(path) {
+  return apiUrl.replace(/\/$/, "") + path;
+}
+
+export async function requestResponse(path, options) {
+  if (!apiUrl) throw new Error("Сервис ещё не подключён.");
+  let response;
+  try {
+    response = await fetch(apiAddress(path), options);
+  } catch {
+    throw new Error("Сервер недоступен. Попробуйте ещё раз.");
+  }
   if (!response.ok) {
-    const error = new Error("Не удалось выполнить вход.");
+    const body = await response.json().catch(() => null);
+    const message = typeof body?.detail === "string" ? body.detail : "Не удалось выполнить запрос.";
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }
-  return response.json();
+  return response;
+}
+
+export async function request(path, options) {
+  return (await requestResponse(path, options)).json();
+}
+
+export function authorizedOptions(options = {}) {
+  const headers = new Headers(options.headers);
+  const token = sessionStorage.getItem(sessionKey);
+  if (token) headers.set("Authorization", "Bearer " + token);
+  return { ...options, headers };
+}
+
+export function adminRequest(path, options = {}) {
+  return request(path, authorizedOptions(options));
 }
 
 function post(path, body) {
