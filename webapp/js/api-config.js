@@ -1,2 +1,2 @@
-// GitHub Actions writes the public API origin here before deploying Pages.
-export const apiUrl = "";
+// GitHub Actions can override this public address with the API_URL variable.
+export const apiUrl = "https://project-ai-i2nh.onrender.com";
