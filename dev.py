@@ -1,6 +1,7 @@
 """Local website and PostgreSQL. Run through start.command."""
 import argparse
 from contextlib import contextmanager
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import tempfile
 from urllib.parse import urlencode
 
 import pgserver
+import psutil
 import uvicorn
 
 ROOT = Path(__file__).resolve().parent
@@ -19,14 +21,39 @@ ROOT = Path(__file__).resolve().parent
 
 @contextmanager
 def local_database(data):
+    with (data.parent / (data.name + ".lock")).open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Локальная база уже используется другим запуском Lumina.")
+        with run_postgres(data) as uri:
+            yield uri
+
+
+@contextmanager
+def run_postgres(data):
     binaries = Path(pgserver.__file__).parent / "pginstall" / "bin"
     if not (data / "PG_VERSION").exists():
         subprocess.run([str(binaries / "initdb"), "-D", str(data), "-U", "postgres",
                         "--auth-local=trust", "--auth-host=scram-sha-256"], check=True,
                        stdout=subprocess.DEVNULL)
+    control = [str(binaries / "pg_ctl"), "-D", str(data)]
+    pid_file = data / "postmaster.pid"
+    if pid_file.exists():
+        try:
+            pid = int(pid_file.read_text().splitlines()[0])
+            if pid > 0:
+                command = psutil.Process(pid).cmdline()
+                if command[:3] == [str(binaries / "postgres"), "-D", str(data)]:
+                    print("Останавливаем PostgreSQL, оставшийся после предыдущего запуска.", flush=True)
+                    subprocess.run(control + ["-w", "-m", "fast", "stop"], check=True)
+        except (FileNotFoundError, psutil.NoSuchProcess):
+            pass  # PostgreSQL handles a PID file left by a dead process.
+        except (IndexError, ValueError, psutil.AccessDenied):
+            raise SystemExit(f"Не удалось проверить процесс PostgreSQL. Журнал: {data / 'log'}")
+
     # A short socket path also supports project directories containing spaces.
     with tempfile.TemporaryDirectory(prefix="lumina-pg-", dir="/private/tmp") as sockets:
-        control = [str(binaries / "pg_ctl"), "-D", str(data)]
         subprocess.run(control + ["-w", "-o", f"-h '' -k {sockets}",
                                   "-l", str(data / "log"), "start"], check=True)
         try:
