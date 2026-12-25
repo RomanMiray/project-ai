@@ -1,4 +1,5 @@
-import { apiUrl } from "../api-config.js";
+import * as configuration from "../api-config.js";
+const { apiUrl } = configuration;
 
 const prefix = "lumina:" + location.pathname + ":";
 const sessionKey = prefix + "session";
@@ -43,6 +44,14 @@ export async function beginLogin() {
 }
 
 export async function authenticate() {
+  if (configuration.localKey) {
+    const result = await request("/auth/local", {
+      method: "POST",
+      headers: { "X-Local-Key": configuration.localKey },
+    });
+    sessionStorage.setItem(sessionKey, result.token);
+    return result.user;
+  }
   const url = new URL(location.href);
   const params = url.searchParams;
   const initData = window.Telegram?.WebApp?.initData;
