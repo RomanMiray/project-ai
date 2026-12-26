@@ -4,10 +4,10 @@
   --tabbar-grow-in:.38s cubic-bezier(.25,.5,.3,1);
   --tabbar-grow-t:.24s cubic-bezier(.4,.1,.2,1);
   position:fixed;
-  left:0;
-  right:0;
+  left:var(--app-inset-left);
+  right:var(--app-inset-right);
   margin-inline:auto;
-  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  bottom:calc(18px + var(--app-inset-bottom));
   display:inline-flex;
   align-items:center;
   gap:4px;
@@ -17,7 +17,7 @@
   touch-action:none;
   padding:0 calc(var(--tabbar-gap) - 1px);
   width:max-content;
-  max-width:calc(100vw - 16px);
+  max-width:calc(100vw - 16px - var(--app-inset-left) - var(--app-inset-right));
   transition:scale var(--tabbar-grow-t), transform .5s cubic-bezier(.34,1.56,.64,1), translate .5s cubic-bezier(.34,1.56,.64,1);
 }
 

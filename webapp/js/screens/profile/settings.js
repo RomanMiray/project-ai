@@ -1,9 +1,14 @@
-import { profileIcon } from "../../icons/profile-icons.js";
-import { profileState } from "./state.js";
+import { isFullscreen, toggleFullscreen } from "../../core/telegram.js";
 import { profileRow } from "./row.js";
 
-// rerender: re-draws the whole profile screen after state changes
-export function createSettingsSection(rerender) {
+window.addEventListener("lumina:fullscreen", event => {
+  const button = document.getElementById("fullscreen-switch");
+  if (!button) return;
+  button.setAttribute("aria-checked", String(isFullscreen()));
+  document.getElementById("fullscreen-status").textContent = event.detail;
+});
+
+export function createSettingsSection() {
   const section = document.createElement("section");
   section.className = "section";
 
@@ -13,22 +18,23 @@ export function createSettingsSection(rerender) {
   section.appendChild(title);
 
   const list = document.createElement("div");
-  list.className = "profile-group"; 
+  list.className = "profile-group";
 
   const fullscreenRow = profileRow({
     icon: "fullscreen",
     title: "Полный экран",
-    control: `<button type="button" class="switch${profileState.fullscreenOn ? " active" : ""}" aria-label="Полный экран"><span class="switch-thumb"></span></button>`,
-    onClick: (e) => {
-      e.stopPropagation();
-      profileState.fullscreenOn = !profileState.fullscreenOn;
-      // TODO: tg.requestFullscreen() / tg.exitFullscreen()
-      console.log("Fullscreen:", profileState.fullscreenOn);
-      rerender();
-    },
+    control: `<button type="button" id="fullscreen-switch" class="switch" role="switch"
+      aria-label="Полный экран" aria-checked="${isFullscreen()}" aria-describedby="fullscreen-status"
+      ><span class="switch-thumb"></span></button>`,
+    onClick: toggleFullscreen,
   });
 
   list.appendChild(fullscreenRow);
   section.appendChild(list);
+  const status = document.createElement("p");
+  status.id = "fullscreen-status";
+  status.className = "empty-state fullscreen-status";
+  status.setAttribute("role", "status");
+  section.appendChild(status);
   return section;
 }

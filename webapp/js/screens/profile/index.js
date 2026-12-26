@@ -19,5 +19,5 @@ export function renderProfile() {
   }
   content.appendChild(createAccountSection());
   content.appendChild(createHelpSection());
-  content.appendChild(createSettingsSection(renderProfile));
+  content.appendChild(createSettingsSection());
 }

@@ -14,24 +14,35 @@
 
 @media (max-width: 720px) {
   .app {
-    width: 100vw;
-    height: 100vh;
-    max-height: 100vh;
+    width: 100%;
+    height: var(--app-height);
+    max-height: none;
     border-radius: 0;
     border: none;
     box-shadow: none;
   }
 
   .content {
-    padding-left: 14px;
-    padding-right: 14px;
+    --content-gutter: 14px;
   }
+}
+
+:root.telegram-app .app,
+:root.app-fullscreen .app {
+  width: 100%;
+  height: var(--app-height);
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .content{
   flex:1;
-  padding:24px 20px calc(100px + env(safe-area-inset-bottom,0px));
-  padding-top:calc(24px + env(safe-area-inset-top,0px));
+  padding: calc(24px + var(--app-inset-top))
+    calc(var(--content-gutter, 20px) + var(--app-inset-right))
+    calc(100px + var(--app-inset-bottom))
+    calc(var(--content-gutter, 20px) + var(--app-inset-left));
   overflow-y:auto;
   overflow-x:hidden;
   width:100%;
