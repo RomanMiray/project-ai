@@ -32,19 +32,12 @@ function createGroup(...children) {
   return group;
 }
 
-// Two grouped cards: balance + generations + spending history, then referral + promo
 export function createAccountSection() {
   const section = document.createElement("section");
   section.className = "section profile-stack";
 
   section.appendChild(createGroup(
     createBalanceCard(),
-    profileRow({
-      icon: "generations",
-      title: "Мои генерации",
-      subtitle: `${profileState.generations} генераций`,
-      onClick: () => document.querySelector('#tabbar [data-label="Галерея"]')?.click(),
-    }),
     profileRow({
       icon: "history",
       title: "История расходов",
