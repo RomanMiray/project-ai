@@ -19,7 +19,15 @@ export function createHelpSection() {
   list.appendChild(profileRow({
     icon: "support",
     title: "Обратиться в поддержку",
-    onClick: () => console.log("Open support request"),
+    onClick: () => {
+      const url = "https://t.me/bittersweet_boy";
+      const telegram = window.Telegram?.WebApp;
+      if (telegram?.initData && telegram.openTelegramLink) {
+        telegram.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    },
   }));
   section.appendChild(list);
   return section;

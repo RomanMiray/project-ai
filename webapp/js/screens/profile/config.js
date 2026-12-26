@@ -1,9 +1,3 @@
-export const THEME_OPTIONS = [
-  { id: "system", title: "Как в системе" },
-  { id: "dark", title: "Тёмная" },
-  { id: "light", title: "Светлая" },
-];
-
 // Placeholder packages; no real pricing or payment yet
 export const TOPUP_PACKAGES = [
   { id: "p100", credits: 100, price: "99 ₽", bonus: null },

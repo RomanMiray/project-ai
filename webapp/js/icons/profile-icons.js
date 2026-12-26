@@ -9,7 +9,6 @@ const PROFILE_ICONS = {
   promo: `<path d="M20 12.6 12.6 20a2 2 0 0 1-2.8 0L3.6 13.8a2 2 0 0 1-.6-1.4V6.8A2.8 2.8 0 0 1 5.8 4h5.6c.5 0 1 .2 1.4.6l6.6 6.6a2 2 0 0 1 .6 1.4z"/><circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"/>`,
   help: `<circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.5 2-2.5 3.6"/><circle cx="12" cy="17.2" r="0.1" fill="currentColor" stroke-width="1.8"/>`,
   support: `<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="12.5" width="4" height="6" rx="1.5"/><rect x="17.5" y="12.5" width="4" height="6" rx="1.5"/><path d="M19.5 18.5v1a3 3 0 0 1-3 3h-3"/>`,
-  theme: `<path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/>`,
   fullscreen: `<path d="M8 4H4v4"/><path d="M16 4h4v4"/><path d="M8 20H4v-4"/><path d="M16 20h4v-4"/>`,
   chevron: `<path d="M9 6l6 6-6 6"/>`,
   close: `<path d="M6 6l12 12M18 6L6 18"/>`,

@@ -76,7 +76,16 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await client.get("/admin" + image_path, headers=admin)).status_code, 200)
 
                 endpoint = "/admin/scenarios/" + data["id"]
-                data.update(published=True, version=1)
+                settings = {
+                    "formats": ["9:16", "3:4"], "duration": 8,
+                    "fields": [
+                        {"key": "woman", "kind": "photo", "label": "Фото женщины", "count": 1},
+                        {"key": "side", "kind": "choice", "label": "Сторона", "options": ["Слева", "Справа"]},
+                    ],
+                    "shots": [{"label": "Общий план", "prompt": "Private shot instruction"}],
+                }
+                data.update(published=True, version=1, media_type="video",
+                            provider="example-provider", model="example-model", settings=settings)
                 result = await client.put(endpoint, headers=admin, data={"data": json.dumps(data)})
                 self.assertEqual(result.status_code, 200, result.text)
                 self.assertEqual(result.json()["version"], 2)
@@ -84,7 +93,16 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
                     data={"data": json.dumps(data)})).status_code, 409)
                 listing = (await client.get("/scenarios", params={"q": "Париже", "category": "Семья"})).json()
                 self.assertEqual(len(listing["items"]), 1)
-                self.assertNotIn("prompt", listing["items"][0])
+                public = listing["items"][0]
+                self.assertEqual(public["media_type"], "video")
+                self.assertEqual(public["settings"]["formats"], settings["formats"])
+                self.assertEqual(public["settings"]["fields"][1]["options"], ["Слева", "Справа"])
+                self.assertEqual(public["settings"]["shots"], [{"label": "Общий план"}])
+                self.assertNotIn("provider", public)
+                self.assertNotIn("model", public)
+                self.assertNotIn("prompt", public)
+                self.assertEqual(result.json()["settings"]["shots"], settings["shots"])
+                self.assertEqual(result.json()["model"], "example-model")
                 self.assertNotIn("cover", listing["items"][0])
                 self.assertEqual((await client.get("/scenarios/categories")).json(), ["Семья"])
                 picture = await client.get(image_path)
@@ -110,7 +128,7 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
         # A fresh application lifecycle reuses the rows and applies each migration once.
         async with database() as pool:
             self.assertEqual(await pool.fetchval("SELECT count(*) FROM scenarios"), 1)
-            self.assertEqual(await pool.fetchval("SELECT count(*) FROM schema_migrations"), 2)
+            self.assertEqual(await pool.fetchval("SELECT count(*) FROM schema_migrations"), 3)
             self.assertEqual(await pool.fetchval("SELECT name FROM users WHERE telegram_id=102"), "Visitor")
             self.assertEqual(await pool.fetchval("SELECT photo_count FROM scenarios"), 1)
 

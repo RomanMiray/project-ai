@@ -1,3 +1,4 @@
+import { setupScenarioSettings } from "./scenario-settings.js";
 import { adminRequest, authorizedOptions, requestResponse } from "../core/auth.js";
 import { profileState } from "./profile/state.js";
 
@@ -43,17 +44,28 @@ function createEditor(item, onSaved, onCancel) {
       <span class="field-help">Эта инструкция доступна только администраторам.</span>
     </label>
     <div class="form-columns">
-      <label>Количество исходных фотографий
-        <input name="photo_count" type="number" min="1" max="6" required value="1">
+      <label>Тип результата
+        <select name="media_type"><option value="photo">Фото</option><option value="video">Видео</option></select>
       </label>
-      <label>Формат результата
-        <select name="aspect_ratio">
-          <option value="3:4">3:4 — вертикальный</option><option value="1:1">1:1 — квадратный</option>
-          <option value="4:3">4:3 — горизонтальный</option><option value="9:16">9:16 — вертикальный</option>
-          <option value="16:9">16:9 — горизонтальный</option>
-        </select>
+      <label>Длительность видео, сек.
+        <input name="duration" type="number" min="1" max="120" placeholder="По умолчанию модели">
       </label>
     </div>
+    <div class="form-columns">
+      <label>Провайдер нейросети <input name="provider" maxlength="100" placeholder="Например, fal"></label>
+      <label>Модель <input name="model" maxlength="150" placeholder="Идентификатор модели"></label>
+    </div>
+    <fieldset class="scenario-settings scenario-formats"><legend>Форматы результата</legend></fieldset>
+    <section class="scenario-settings">
+      <h3>Поля для пользователя</h3>
+      <div class="scenario-fields"></div>
+      <button class="catalog-button add-field" type="button">Добавить поле</button>
+    </section>
+    <section class="scenario-settings">
+      <h3>Варианты результата</h3>
+      <div class="scenario-shots"></div>
+      <button class="catalog-button add-shot" type="button">Добавить кадр</button>
+    </section>
     <label>Видимость
       <select name="published"><option value="false">Черновик</option><option value="true">Опубликован</option></select>
     </label>
@@ -72,14 +84,15 @@ function createEditor(item, onSaved, onCancel) {
   const scenarioId = item?.id || crypto.randomUUID();
   fields.cover.required = !item;
   if (item) {
-    for (const name of ["title", "description", "category", "section", "prompt", "photo_count", "aspect_ratio", "published"]) {
-      fields[name].value = String(item[name]);
+    for (const name of ["title", "description", "category", "section", "prompt", "media_type", "provider", "model", "published"]) {
+      fields[name].value = String(item[name] ?? fields[name].value);
     }
     requestResponse("/admin/scenarios/" + item.id + "/cover", authorizedOptions())
       .then(response => response.blob())
       .then(blob => showImage(blob, preview))
       .catch(() => { status.textContent = "Не удалось загрузить текущую обложку."; });
   }
+  const readSettings = setupScenarioSettings(form, item);
   fields.cover.onchange = () => {
     const file = fields.cover.files[0];
     if (!file) return;
@@ -95,6 +108,16 @@ function createEditor(item, onSaved, onCancel) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (!form.reportValidity() || submit.disabled) return;
+    let settings;
+    try {
+      settings = readSettings();
+      if (Boolean(fields.provider.value.trim()) !== Boolean(fields.model.value.trim())) {
+        throw new Error("Укажите провайдера и модель вместе.");
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
     const values = {
       id: scenarioId,
       version: item?.version || 1,
@@ -103,8 +126,10 @@ function createEditor(item, onSaved, onCancel) {
       category: fields.category.value,
       section: fields.section.value,
       prompt: fields.prompt.value,
-      photo_count: Number(fields.photo_count.value),
-      aspect_ratio: fields.aspect_ratio.value,
+      media_type: fields.media_type.value,
+      provider: fields.provider.value,
+      model: fields.model.value,
+      settings,
       published: fields.published.value === "true",
     };
     const body = new FormData();

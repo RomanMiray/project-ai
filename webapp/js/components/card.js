@@ -47,6 +47,12 @@ export function renderCard(set, { compact = false } = {}) {
 
   card.appendChild(thumb);
   card.appendChild(title);
+  if (set.media_type === "video") {
+    const type = document.createElement("span");
+    type.className = "field-help";
+    type.textContent = "Видео";
+    card.appendChild(type);
+  }
   const open = document.createElement("button");
   open.type = "button";
   open.className = "card-open";

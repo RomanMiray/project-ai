@@ -1,6 +1,5 @@
 import { initTelegram } from "./core/telegram.js";
 import { showScreen } from "./core/router.js";
-import { applyTheme } from "./screens/profile/theme.js";
 import { initStarfield } from "./background/starfield.js";
 import { initGlow } from "./background/glow.js";
 import { renderTabbar } from "./tabbar/tabbar-render.js";
@@ -10,7 +9,6 @@ import { authenticate, beginLogin } from "./core/auth.js";
 import { profileState } from "./screens/profile/state.js";
 
 initTelegram();
-applyTheme();
 initStarfield();
 initGlow();
 

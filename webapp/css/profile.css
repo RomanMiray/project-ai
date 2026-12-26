@@ -259,29 +259,6 @@
 }
 .profile-row-right svg{width:18px;height:18px;}
 
-/* Theme picker (inside the group) */
-.chevron{display:flex;transition:transform .15s ease;}
-.chevron.is-open{transform:rotate(90deg);}
-
-.theme-options{
-  display:flex;
-  flex-direction:column;
-  margin:0;
-  padding:4px 0;
-  border:none;
-  border-radius:0;
-  background:rgba(255,255,255,.03);
-}
-.theme-option{
-  padding:13px 18px 13px 56px;
-  font-size:14.5px;
-  color:var(--text-dim);
-  cursor:pointer;
-  transition:background .15s ease, color .15s ease;
-}
-.theme-option:hover{background:rgba(255,255,255,.05);color:var(--text);}
-.theme-option.active{color:var(--grad-c);font-weight:600;}
-
 /* Toggle switch */
 .switch{
   flex-shrink:0;

@@ -1,6 +1,7 @@
 import { profileIcon } from "../../icons/profile-icons.js";
 import { profileState } from "./state.js";
 import { profileRow } from "./row.js";
+import { openSpendingHistory } from "./spending-history.js";
 import { openTopupModal } from "./topup-modal.js";
 
 function createBalanceCard() {
@@ -42,12 +43,12 @@ export function createAccountSection() {
       icon: "generations",
       title: "Мои генерации",
       subtitle: `${profileState.generations} генераций`,
-      onClick: () => console.log("Open my generations"),
+      onClick: () => document.querySelector('#tabbar [data-label="Галерея"]')?.click(),
     }),
     profileRow({
       icon: "history",
       title: "История расходов",
-      onClick: () => console.log("Open spending history"),
+      onClick: openSpendingHistory,
     }),
   ));
 
