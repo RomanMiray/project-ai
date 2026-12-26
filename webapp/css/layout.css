@@ -1,9 +1,9 @@
 .app{
   position:relative;
   z-index:1;
-  width:900px;
-  height:min(900px, 100vh);
-  max-height:100vh;
+  width:100%;
+  max-width:900px;
+  height:min(900px, var(--app-height));
   background:transparent; /* must stay transparent so the starfield shows through */
   display:flex;
   overflow:hidden;
@@ -12,11 +12,9 @@
   box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (hover: none) and (pointer: coarse) and (max-height: 600px) {
   .app {
-    width: 100%;
     height: var(--app-height);
-    max-height: none;
     border-radius: 0;
     border: none;
     box-shadow: none;
@@ -27,14 +25,19 @@
   }
 }
 
-:root.telegram-app .app,
 :root.app-fullscreen .app {
-  width: 100%;
   height: var(--app-height);
-  max-height: none;
+}
+
+:root.telegram-phone .app {
+  height: var(--app-height);
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+:root.telegram-phone .content {
+  --content-gutter:14px;
 }
 
 .content{
