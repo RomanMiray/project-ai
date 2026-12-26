@@ -1,3 +1,4 @@
+import { revealInOrder } from "../core/entrance.js";
 import { request } from "../core/auth.js";
 import { renderCard } from "../components/card.js";
 import { PHOTO_GROUPS } from "../data/photo-groups.js";
@@ -30,7 +31,9 @@ function catalogSection(title, filters, { horizontal = false } = {}) {
       const query = new URLSearchParams({ ...filters, offset, limit: 24 });
       const result = await request("/scenarios?" + query);
       if (!section.isConnected) return;
-      result.items.forEach(item => grid.appendChild(renderCard(item)));
+      const cards = result.items.map(item => renderCard(item));
+      grid.append(...cards);
+      revealInOrder(cards, { step: 24, duration: 260 });
       offset += result.items.length;
       status.textContent = offset ? "" : "Сценариев пока нет.";
       more.hidden = !result.has_more;
