@@ -13,6 +13,14 @@ function syncFullscreen(message = "") {
   window.dispatchEvent(new CustomEvent("lumina:fullscreen", { detail: message }));
 }
 
+let fullscreenRequest;
+
+function finishFullscreen(message = "") {
+  clearTimeout(fullscreenRequest);
+  fullscreenRequest = undefined;
+  syncFullscreen(message);
+}
+
 export async function toggleFullscreen() {
   const telegram = miniApp();
   try {
@@ -21,6 +29,12 @@ export async function toggleFullscreen() {
         syncFullscreen("Обновите Telegram, чтобы включить полный экран.");
         return;
       }
+      if (fullscreenRequest !== undefined) return;
+      const requested = !isFullscreen();
+      fullscreenRequest = window.setTimeout(() => {
+        finishFullscreen(isFullscreen() === requested ? "" : "Telegram не подтвердил смену режима. Попробуйте обновить приложение Telegram.");
+      }, 4000);
+      syncFullscreen("Переключаем режим…");
       if (isFullscreen()) {
         telegram.exitFullscreen();
       } else {
@@ -34,7 +48,7 @@ export async function toggleFullscreen() {
       syncFullscreen("Браузер не поддерживает полноэкранный режим.");
     }
   } catch {
-    syncFullscreen("Не удалось изменить полноэкранный режим.");
+    finishFullscreen("Не удалось изменить полноэкранный режим.");
   }
 }
 
@@ -43,8 +57,8 @@ export function initTelegram() {
   const telegram = miniApp();
   if (telegram) {
     document.documentElement.classList.add("telegram-app");
-    telegram.onEvent("fullscreenChanged", () => syncFullscreen());
-    telegram.onEvent("fullscreenFailed", () => syncFullscreen("Полный экран недоступен в этом клиенте Telegram."));
+    telegram.onEvent("fullscreenChanged", () => finishFullscreen());
+    telegram.onEvent("fullscreenFailed", () => finishFullscreen("Полный экран недоступен в этом клиенте Telegram."));
     if (telegram.isVersionAtLeast?.("8.0")) telegram.setHeaderColor?.("#000000");
     telegram.ready();
     telegram.expand();
