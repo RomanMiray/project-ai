@@ -20,7 +20,7 @@ export function showScreen(label) {
   const content = document.getElementById("content");
   content.scrollTop = 0;
   revealInOrder(content.querySelectorAll(
-    ".profile-header, .admin-entry, .balance-card, .profile-row, " +
-    ".profile-section-title, .catalog-toolbar, .catalog-section .section-title, .empty-state"
+    ":scope > .section:not(.profile-stack), :scope > .admin-entry, " +
+    ".profile-stack > .profile-group, .catalog-toolbar, .catalog-section, .catalog-empty"
   ));
 }

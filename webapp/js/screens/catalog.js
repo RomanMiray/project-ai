@@ -33,7 +33,9 @@ function catalogSection(title, filters, { horizontal = false } = {}) {
       if (!section.isConnected) return;
       const cards = result.items.map(item => renderCard(item));
       grid.append(...cards);
-      revealInOrder(cards, { step: 24, duration: 260 });
+      if (!section.getAnimations?.().length) {
+        revealInOrder(cards, { step: 42, duration: 420 });
+      }
       offset += result.items.length;
       status.textContent = offset ? "" : "Сценариев пока нет.";
       more.hidden = !result.has_more;
@@ -58,7 +60,7 @@ export function renderCatalog(title, { sections = false, ids = null } = {}) {
   content.replaceChildren(page);
   if (ids !== null && ids.length === 0) {
     const empty = document.createElement("p");
-    empty.className = "empty-state";
+    empty.className = "empty-state catalog-empty";
     empty.textContent = "Пока ничего не добавлено в любимые";
     page.appendChild(empty);
     return;

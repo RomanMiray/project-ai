@@ -40,7 +40,14 @@ function showLogin(message) {
 }
 
 async function start() {
-  content.textContent = "Входим в аккаунт…";
+  content.innerHTML = `
+    <div class="login-loading" role="status">
+      <div class="login-orbit" aria-hidden="true">
+        <div class="login-plane"></div>
+      </div>
+      <p>Входим в аккаунт…</p>
+    </div>
+  `;
   let user;
   try {
     user = await authenticate();

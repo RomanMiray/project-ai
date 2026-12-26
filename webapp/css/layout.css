@@ -76,3 +76,83 @@
   font-size:13px;
   color:var(--text-dim);
 }
+
+.content:has(> .login-loading) {
+  padding-block: max(24px, var(--app-inset-top)) max(24px, var(--app-inset-bottom));
+}
+
+.login-loading {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  color: var(--text-dim);
+}
+
+.login-loading p { margin: 0; }
+
+.login-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+.login-orbit::before,
+.login-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 1px solid rgb(141 206 255 / .18);
+}
+
+.login-orbit::after {
+  border-color: rgb(141 206 255 / .1);
+  border-top-color: #9cddff;
+  border-right-color: #4a9ed7;
+  animation: login-orbit-spin 1.8s linear infinite;
+}
+
+.login-plane {
+  position: relative;
+  width: 58px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #51c7ff, #1689ce);
+  box-shadow: 0 8px 30px rgb(46 164 233 / .35);
+  animation: login-plane-float 1.8s ease-in-out infinite;
+}
+
+.login-plane::before,
+.login-plane::after {
+  content: "";
+  position: absolute;
+  inset: 15px 13px 15px 12px;
+}
+
+.login-plane::before {
+  background: #fff;
+  clip-path: polygon(3% 43%, 98% 4%, 79% 95%, 52% 72%, 40% 86%, 34% 58%);
+}
+
+.login-plane::after {
+  background: #b7e5fa;
+  clip-path: polygon(34% 58%, 82% 22%, 52% 72%, 40% 86%);
+}
+
+@keyframes login-orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes login-plane-float {
+  0%, 100% { transform: translate(-2px, 2px) rotate(-5deg); }
+  50% { transform: translate(3px, -4px) rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-orbit::after, .login-plane { animation: none; }
+}
